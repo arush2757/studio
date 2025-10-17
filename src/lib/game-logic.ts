@@ -20,7 +20,7 @@ export function calculateScoresAndGrid(
     newGrid[index] = type;
 
     // Reset scores and counts to be recalculated from scratch
-    const newScores = {
+    let newScores = {
         energy: 0,
         happiness: 0,
         airQuality: 0,
@@ -39,10 +39,10 @@ export function calculateScoresAndGrid(
     }
 
     // 2. Second pass: Apply proximity-based scores
-    for (let currentZ = 0; currentZ < GRID_SIZE; currentZ++) {
-        for (let currentX = 0; currentX < GRID_SIZE; currentX++) {
-            const currentIndex = currentZ * GRID_SIZE + currentX;
-            const currentBuilding = newGrid[currentIndex];
+    for (let cz = 0; cz < GRID_SIZE; cz++) {
+        for (let cx = 0; cx < GRID_SIZE; cx++) {
+            const cIndex = cz * GRID_SIZE + cx;
+            const currentBuilding = newGrid[cIndex];
 
             if (!currentBuilding) continue;
 
@@ -50,13 +50,16 @@ export function calculateScoresAndGrid(
             for (let dz = -1; dz <= 1; dz++) {
                 for (let dx = -1; dx <= 1; dx++) {
                     if (dx === 0 && dz === 0) continue; // Skip the building itself
+                    
+                    // only check cardinal directions
+                    if (Math.abs(dx) + Math.abs(dz) > 1) continue;
 
-                    const neighborX = currentX + dx;
-                    const neighborZ = currentZ + dz;
+                    const nx = cx + dx;
+                    const nz = cz + dz;
 
-                    if (neighborX >= 0 && neighborX < GRID_SIZE && neighborZ >= 0 && neighborZ < GRID_SIZE) {
-                        const neighborIndex = neighborZ * GRID_SIZE + neighborX;
-                        const neighborBuilding = newGrid[neighborIndex];
+                    if (nx >= 0 && nx < GRID_SIZE && nz >= 0 && nz < GRID_SIZE) {
+                        const nIndex = nz * GRID_SIZE + nx;
+                        const neighborBuilding = newGrid[nIndex];
 
                         if (neighborBuilding) {
                             // Housing gets +2 happiness next to a park

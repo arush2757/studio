@@ -174,7 +174,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
             
             if (x >= 0 && x < GRID_SIZE && z >= 0 && z < GRID_SIZE) {
                 const index = z * GRID_SIZE + x;
-                if (gameData.grid[index] === null) {
+                if (!gameData.grid[index]) {
                     hoverCubeRef.current.position.set(
                         x * CELL_SIZE - GRID_DIMENSION / 2 + CELL_SIZE / 2,
                         0.25,
@@ -209,7 +209,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
             
             if (x >= 0 && x < GRID_SIZE && z >= 0 && z < GRID_SIZE) {
                 const index = z * GRID_SIZE + x;
-                if (gameData.grid[index] === null) {
+                if (!gameData.grid[index]) {
                     onPlaceBuilding(x, z);
                 }
             }
@@ -243,7 +243,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
         rendererRef.current.dispose();
       }
     };
-  }, []); // Note: Removed dependencies to avoid re-running this on every data change
+  }, []);
 
   useEffect(() => {
     updateBuildings();
@@ -259,3 +259,5 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
 };
 
 export default GameCanvas;
+
+    

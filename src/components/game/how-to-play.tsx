@@ -37,22 +37,22 @@ const HowToPlay = () => {
           <AccordionItem value="item-3">
             <AccordionTrigger>What do the buildings do?</AccordionTrigger>
             <AccordionContent>
-              Each building has base effects and proximity effects based on what's built next to it.
+              Each building has base effects and proximity effects based on what's built next to it (not diagonally).
               <ul className="list-none mt-2 space-y-4">
                 <li>
                   <p><strong>Solar Panel:</strong></p>
-                  <p className="text-sm text-muted-foreground"><strong>Base:</strong> +5 Energy.</p>
-                  <p className="text-sm text-muted-foreground"><strong>Proximity Penalty:</strong> Reduces Air Quality by 1 for any adjacent Housing unit.</p>
+                  <p className="text-sm text-muted-foreground"><strong>Base Effect:</strong> +5 Energy.</p>
+                  <p className="text-sm text-muted-foreground"><strong>Proximity Penalty:</strong> Housing placed next to a Solar Panel suffers -1 Air Quality.</p>
                 </li>
                 <li>
                   <p><strong>Park:</strong></p>
-                  <p className="text-sm text-muted-foreground"><strong>Base:</strong> +1 Air Quality.</p>
-                   <p className="text-sm text-muted-foreground"><strong>Proximity Bonus:</strong> Increases Happiness by 2 for any adjacent Housing unit.</p>
+                  <p className="text-sm text-muted-foreground"><strong>Base Effect:</strong> +1 Air Quality.</p>
+                   <p className="text-sm text-muted-foreground"><strong>Proximity Bonus:</strong> Housing placed next to a Park gains +2 Happiness.</p>
                 </li>
                  <li>
                   <p><strong>Housing:</strong></p>
-                  <p className="text-sm text-muted-foreground"><strong>Base:</strong> Provides population for your city (no direct score benefit).</p>
-                  <p className="text-sm text-muted-foreground"><strong>Proximity Effects:</strong> Gains +2 Happiness if placed next to a Park. Loses 1 Air Quality if placed next to a Solar Panel.</p>
+                  <p className="text-sm text-muted-foreground"><strong>Base Effect:</strong> Provides population for your city (no direct score benefit).</p>
+                  <p className="text-sm text-muted-foreground"><strong>Proximity Effects:</strong> Gains +2 Happiness if placed next to a Park. Suffers -1 Air Quality if placed next to a Solar Panel.</p>
                 </li>
               </ul>
             </AccordionContent>
