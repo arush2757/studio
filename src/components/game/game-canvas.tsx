@@ -24,7 +24,6 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
   const hoverCubeRef = useRef<THREE.Mesh | null>(null);
   const raycastPlaneRef = useRef<THREE.Mesh | null>(null);
 
-  // Memoized function to create building meshes
   const createBuildingMesh = useCallback((type: BuildingType) => {
     let mesh: THREE.Mesh | THREE.Group;
     switch (type) {
@@ -73,7 +72,6 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     return mesh;
   }, []);
 
-  // Initialize Scene
   useEffect(() => {
     if (!mountRef.current || rendererRef.current) return;
 
@@ -107,25 +105,17 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     directionalLight.shadow.mapSize.height = 2048;
     scene.add(directionalLight);
 
-    const groundPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(GRID_DIMENSION, GRID_DIMENSION),
-      new THREE.MeshStandardMaterial({ color: '#D2B48C', side: THREE.DoubleSide })
-    );
-    groundPlane.rotation.x = -Math.PI / 2;
-    groundPlane.receiveShadow = true;
-    scene.add(groundPlane);
-
     const raycastPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(GRID_DIMENSION, GRID_DIMENSION),
+        new THREE.PlaneGeometry(GRID_DIMENSION * 2, GRID_DIMENSION * 2), // Make it large
         new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
     );
     raycastPlane.rotation.x = -Math.PI / 2;
-    raycastPlane.position.y = 0.01;
+    raycastPlane.position.y = 0; // At ground level
     scene.add(raycastPlane);
     raycastPlaneRef.current = raycastPlane;
 
     const gridHelper = new THREE.GridHelper(GRID_DIMENSION, GRID_SIZE);
-    gridHelper.position.y = 0.02;
+    gridHelper.position.y = 0.02; // Slightly above the ground
     scene.add(gridHelper);
 
     const hoverGeometry = new THREE.BoxGeometry(CELL_SIZE, 0.5, CELL_SIZE);
@@ -161,7 +151,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
       if (rendererRef.current) {
         rendererRef.current.dispose();
-        if (currentMount) {
+        if (currentMount && rendererRef.current.domElement) {
             currentMount.removeChild(rendererRef.current.domElement);
         }
         rendererRef.current = null;
@@ -170,8 +160,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     };
   }, []);
 
-  // Update buildings when gameData changes
-  useEffect(() => {
+  const updateBuildings = useCallback(() => {
     if (!buildingsGroupRef.current || !gameData) return;
 
     while (buildingsGroupRef.current.children.length > 0) {
@@ -193,7 +182,11 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
   }, [gameData, createBuildingMesh]);
 
 
-  // Handle Mouse Move and Click
+  useEffect(() => {
+    updateBuildings();
+  }, [gameData, updateBuildings]);
+
+
   useEffect(() => {
     const currentMount = mountRef.current;
     if (!currentMount) return;
@@ -269,8 +262,10 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     currentMount.addEventListener('click', onClick);
 
     return () => {
-      currentMount.removeEventListener('mousemove', onMouseMove);
-      currentMount.removeEventListener('click', onClick);
+      if (currentMount) {
+        currentMount.removeEventListener('mousemove', onMouseMove);
+        currentMount.removeEventListener('click', onClick);
+      }
     };
   }, [selectedBuilding, isLoading, gameData, onPlaceBuilding]);
 

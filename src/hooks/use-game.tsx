@@ -4,13 +4,11 @@ import {
   createContext,
   useContext,
   useState,
-  useEffect,
   useCallback,
   ReactNode,
 } from 'react';
-import { placeBuildingAction, resetGameAction } from '@/lib/actions';
+import { calculateScoresAndGrid, getDefaultGameData } from '@/lib/game-logic';
 import type { GameData, BuildingType } from '@/types';
-import { getDefaultGameData } from '@/lib/game-logic';
 
 interface GameContextType {
   gameData: GameData | null;
@@ -19,47 +17,56 @@ interface GameContextType {
     x: number;
     z: number;
     building: BuildingType;
-  }) => Promise<string | undefined>;
-  resetGame: () => Promise<string | undefined>;
+  }) => string | undefined;
+  resetGame: () => string | undefined;
 }
 
 const GameContext = createContext<GameContextType | undefined>(undefined);
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [gameData, setGameData] = useState<GameData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    // Initialize game data locally
-    const initialGameData = getDefaultGameData();
-    setGameData(initialGameData);
-    setIsLoading(false);
-  }, []);
+  const [gameData, setGameData] = useState<GameData | null>(getDefaultGameData());
+  const [isLoading, setIsLoading] = useState(false);
 
   const placeBuilding = useCallback(
-    async (params: { x: number; z: number; building: BuildingType }) => {
-      if (!gameData) return 'Game not initialized';
-      setIsLoading(true);
-      const { data: newGameData, error } = await placeBuildingAction(
-        gameData,
-        params
-      );
-      if (newGameData) {
-        setGameData(newGameData);
-      }
-      setIsLoading(false);
+    (params: { x: number; z: number; building: BuildingType }) => {
+      let error;
+      setGameData(prevGameData => {
+        if (!prevGameData) {
+            error = 'Game not initialized';
+            return null;
+        }
+        if (prevGameData.turn >= 15) {
+            error = 'Game is over. No more turns allowed.';
+            return prevGameData;
+        }
+        
+        const GRID_SIZE = 8;
+        const index = params.z * GRID_SIZE + params.x;
+        if (prevGameData.grid[index] !== null) {
+            error = 'This plot is already occupied.';
+            return prevGameData;
+        }
+
+        const newGameData = calculateScoresAndGrid(prevGameData, {
+            x: params.x,
+            z: params.z,
+            type: params.building,
+        });
+        
+        return newGameData;
+      });
       return error;
     },
-    [gameData]
+    []
   );
 
-  const resetGame = useCallback(async () => {
-    setIsLoading(true);
-    const { data: newGameData, error } = await resetGameAction();
-    if (newGameData) {
-      setGameData(newGameData);
+  const resetGame = useCallback(() => {
+    let error;
+    try {
+        setGameData(getDefaultGameData());
+    } catch (e: any) {
+        error = e.message || 'Failed to reset the game.';
     }
-    setIsLoading(false);
     return error;
   }, []);
 

@@ -29,8 +29,8 @@ export default function GameLayout() {
       return;
     }
 
-    startTransition(async () => {
-      const error = await placeBuilding({ x, z, building: selectedBuilding });
+    startTransition(() => {
+      const error = placeBuilding({ x, z, building: selectedBuilding });
       if (error) {
         toast({
           title: 'Placement Error',
@@ -44,8 +44,8 @@ export default function GameLayout() {
   };
 
   const handleResetGame = () => {
-    startTransition(async () => {
-      const error = await resetGame();
+    startTransition(() => {
+      const error = resetGame();
       if (error) {
         toast({
           title: 'Error',
