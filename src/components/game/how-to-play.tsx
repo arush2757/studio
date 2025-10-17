@@ -31,13 +31,13 @@ const HowToPlay = () => {
           <AccordionItem value="item-2">
             <AccordionTrigger>How do I build things?</AccordionTrigger>
             <AccordionContent>
-              Select a building from the &quot;Build Your City&quot; panel, then click on any empty square on the grid to place it. Each building placement costs one turn.
+              Select a building from the &quot;Build Your City&quot; panel, then click on an empty square on the grid to place it. Each building placement costs one turn.
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="item-3">
             <AccordionTrigger>What do the buildings do?</AccordionTrigger>
             <AccordionContent>
-              Each building has base effects and proximity effects based on what's built next to it (not diagonally).
+              Each building has base effects and proximity effects based on what's built directly next to it (not diagonally).
               <ul className="list-none mt-2 space-y-4">
                 <li>
                   <p><strong>Solar Panel:</strong></p>
@@ -47,7 +47,7 @@ const HowToPlay = () => {
                 <li>
                   <p><strong>Park:</strong></p>
                   <p className="text-sm text-muted-foreground"><strong>Base Effect:</strong> +1 Air Quality.</p>
-                   <p className="text-sm text-muted-foreground"><strong>Proximity Bonus:</strong> Housing placed next to a Park gains +2 Happiness.</p>
+                   <p className="text-sm text-muted-foreground"><strong>Proximity Bonus:</strong> Every adjacent Housing unit gains +2 Happiness.</p>
                 </li>
                  <li>
                   <p><strong>Housing:</strong></p>

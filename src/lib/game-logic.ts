@@ -37,7 +37,7 @@ export function calculateScoresAndGrid(
   let newHousingCount = 0;
 
   // 1. First pass: Apply base scores for each building
-  for (const building of newGrid) {
+  newGrid.forEach((building) => {
     if (building === 'solar') {
       newScores.energy += 5;
     } else if (building === 'park') {
@@ -45,7 +45,7 @@ export function calculateScoresAndGrid(
     } else if (building === 'housing') {
       newHousingCount += 1;
     }
-  }
+  });
 
   // 2. Second pass: Apply proximity-based scores
   for (let cz = 0; cz < GRID_SIZE; cz++) {
@@ -56,23 +56,25 @@ export function calculateScoresAndGrid(
       if (currentBuilding !== 'housing') continue;
 
       // Check adjacent cells for proximity effects
-      for (let dz = -1; dz <= 1; dz++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          if (dx === 0 && dz === 0) continue;
-          if (Math.abs(dx) + Math.abs(dz) > 1) continue; // No diagonals
+      const adjacentOffsets = [
+        { dx: 0, dz: -1 }, // North
+        { dx: 1, dz: 0 },  // East
+        { dx: 0, dz: 1 },  // South
+        { dx: -1, dz: 0 }, // West
+      ];
 
-          const nx = cx + dx;
-          const nz = cz + dz;
+      for (const offset of adjacentOffsets) {
+        const nx = cx + offset.dx;
+        const nz = cz + offset.dz;
 
-          if (nx >= 0 && nx < GRID_SIZE && nz >= 0 && nz < GRID_SIZE) {
-            const nIndex = nz * GRID_SIZE + nx;
-            const neighborBuilding = newGrid[nIndex];
+        if (nx >= 0 && nx < GRID_SIZE && nz >= 0 && nz < GRID_SIZE) {
+          const nIndex = nz * GRID_SIZE + nx;
+          const neighborBuilding = newGrid[nIndex];
 
-            if (neighborBuilding === 'park') {
-              newScores.happiness += 2;
-            } else if (neighborBuilding === 'solar') {
-              newScores.airQuality -= 1;
-            }
+          if (neighborBuilding === 'park') {
+            newScores.happiness += 2;
+          } else if (neighborBuilding === 'solar') {
+            newScores.airQuality -= 1;
           }
         }
       }
