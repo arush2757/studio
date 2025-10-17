@@ -1,3 +1,5 @@
+'use client';
+
 import { doc, getDoc, setDoc, runTransaction } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { GameData, BuildingType } from '@/types';
@@ -17,19 +19,6 @@ const getDefaultGameData = (): GameData => ({
   housingCount: 0,
   turn: 0,
 });
-
-export async function getOrCreateGame(): Promise<GameData> {
-  const gameRef = doc(db, 'games', GAME_DOC_ID);
-  const gameSnap = await getDoc(gameRef);
-
-  if (gameSnap.exists()) {
-    return gameSnap.data() as GameData;
-  } else {
-    const defaultGame = getDefaultGameData();
-    await setDoc(gameRef, defaultGame);
-    return defaultGame;
-  }
-}
 
 export async function placeBuildingAction({
   x,
@@ -88,4 +77,11 @@ export async function resetGameAction(): Promise<{
     console.error(e);
     return { error: e.message || 'Failed to reset the game.' };
   }
+}
+
+export const createGame = async () => {
+    const gameRef = doc(db, 'games', GAME_DOC_ID);
+    const defaultGame = getDefaultGameData();
+    await setDoc(gameRef, defaultGame);
+    return defaultGame;
 }

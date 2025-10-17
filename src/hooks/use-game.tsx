@@ -9,9 +9,9 @@ import {
   ReactNode,
 } from 'react';
 import {
-  getOrCreateGame,
   placeBuildingAction,
   resetGameAction,
+  createGame,
 } from '@/lib/actions';
 import type { GameData, BuildingType } from '@/types';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -37,35 +37,28 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const initializeGame = async () => {
-      // This is now redundant due to the onSnapshot listener, but we can keep it 
-      // for the initial load to prevent a flicker.
-      if (!gameData) {
-        setIsLoading(true);
-        const initialGameData = await getOrCreateGame();
-        setGameData(initialGameData);
-        setIsLoading(false);
-      }
-    };
-
-    initializeGame();
-
     const gameRef = doc(db, 'games', GAME_DOC_ID);
+    
     const unsubscribe = onSnapshot(gameRef, (doc) => {
       if (doc.exists()) {
         setGameData(doc.data() as GameData);
       } else {
-        // If the doc doesn't exist (e.g., after a reset from another client),
-        // we can re-initialize it.
-        getOrCreateGame().then(setGameData);
+        // If the doc doesn't exist, create it.
+        createGame().then(setGameData);
       }
       if (isLoading) {
         setIsLoading(false);
       }
+    }, (error) => {
+      console.error("Error with Firestore snapshot listener:", error);
+      // If we get a permission error or something else, we can try to re-create the game
+      // This can happen if the database is cleared.
+      createGame().then(setGameData);
+      setIsLoading(false);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [isLoading]);
 
   const placeBuilding = useCallback(
     async (params: { x: number; z: number; building: BuildingType }) => {
