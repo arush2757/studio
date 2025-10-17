@@ -22,6 +22,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const buildingsGroupRef = useRef<THREE.Group | null>(null);
   const hoverCubeRef = useRef<THREE.Mesh | null>(null);
+  const groundPlaneRef = useRef<THREE.Mesh | null>(null);
 
   const createBuildingMesh = (type: BuildingType) => {
     let mesh: THREE.Mesh;
@@ -114,10 +115,19 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     directionalLight.castShadow = true;
     scene.add(directionalLight);
 
-    // Grid
+    // Ground Plane for raycasting
+    const groundGeometry = new THREE.PlaneGeometry(GRID_DIMENSION, GRID_DIMENSION);
+    const groundMaterial = new THREE.MeshStandardMaterial({ color: '#D2B48C', side: THREE.DoubleSide }); // Tan
+    const groundPlane = new THREE.Mesh(groundGeometry, groundMaterial);
+    groundPlane.rotation.x = -Math.PI / 2;
+    groundPlane.receiveShadow = true;
+    scene.add(groundPlane);
+    groundPlaneRef.current = groundPlane;
+
+    // Visual grid lines on top of the ground plane
     const gridHelper = new THREE.GridHelper(GRID_DIMENSION, GRID_SIZE, 0xcccccc, 0xcccccc);
+    gridHelper.position.y = 0.01; // Slightly above the plane to avoid z-fighting
     scene.add(gridHelper);
-    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
     // Buildings group
     buildingsGroupRef.current = new THREE.Group();
@@ -142,13 +152,13 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     const mouse = new THREE.Vector2();
 
     const onMouseMove = (event: MouseEvent) => {
-        if (!mountRef.current) return;
+        if (!mountRef.current || !groundPlaneRef.current) return;
         const rect = mountRef.current.getBoundingClientRect();
         mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
         mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
         
         raycaster.setFromCamera(mouse, camera);
-        const intersects = raycaster.intersectObject(gridHelper);
+        const intersects = raycaster.intersectObject(groundPlaneRef.current);
 
         if (intersects.length > 0 && hoverCubeRef.current) {
             const intersection = intersects[0];
@@ -173,10 +183,10 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     };
 
     const onClick = (event: MouseEvent) => {
-        if (!mountRef.current || !selectedBuilding || isLoading || gameData.turn >= 15) return;
+        if (!mountRef.current || !selectedBuilding || isLoading || gameData.turn >= 15 || !groundPlaneRef.current) return;
         
         raycaster.setFromCamera(mouse, camera);
-        const intersects = raycaster.intersectObject(gridHelper);
+        const intersects = raycaster.intersectObject(groundPlaneRef.current);
 
         if (intersects.length > 0) {
             const intersection = intersects[0];
@@ -208,7 +218,9 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
       if (mountRef.current) {
         mountRef.current.removeEventListener('mousemove', onMouseMove);
         mountRef.current.removeEventListener('click', onClick);
-        mountRef.current.removeChild(renderer.domElement);
+        if (renderer.domElement.parentElement === mountRef.current) {
+          mountRef.current.removeChild(renderer.domElement);
+        }
       }
       renderer.dispose();
     };

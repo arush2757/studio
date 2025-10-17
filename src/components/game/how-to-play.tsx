@@ -37,19 +37,22 @@ const HowToPlay = () => {
           <AccordionItem value="item-3">
             <AccordionTrigger>What do the buildings do?</AccordionTrigger>
             <AccordionContent>
-              Each building affects your city&apos;s scores:
-              <ul className="list-none mt-2 space-y-2">
+              Each building has base effects and proximity effects based on what's built next to it.
+              <ul className="list-none mt-2 space-y-4">
                 <li>
                   <p><strong>Solar Panel:</strong></p>
-                  <p className="text-sm text-muted-foreground">+5 Energy.</p>
+                  <p className="text-sm text-muted-foreground"><strong>Base:</strong> +5 Energy.</p>
+                  <p className="text-sm text-muted-foreground"><strong>Proximity:</strong> Reduces Air Quality by 1 for any adjacent Housing units.</p>
                 </li>
                 <li>
                   <p><strong>Park:</strong></p>
-                  <p className="text-sm text-muted-foreground">+1 Air Quality. Also gives +2 Happiness if placed next to a Housing unit.</p>
+                  <p className="text-sm text-muted-foreground"><strong>Base:</strong> +1 Air Quality.</p>
+                   <p className="text-sm text-muted-foreground"><strong>Proximity:</strong> Increases Happiness by 2 for any adjacent Housing units.</p>
                 </li>
                  <li>
                   <p><strong>Housing:</strong></p>
-                  <p className="text-sm text-muted-foreground">Increases population. Gains +2 Happiness if placed next to a Park, but suffers -1 Air Quality if placed next to a Solar Panel.</p>
+                  <p className="text-sm text-muted-foreground"><strong>Base:</strong> Increases population (but no direct score). Essential for happiness score from parks.</p>
+                  <p className="text-sm text-muted-foreground"><strong>Proximity:</strong> Gains +2 Happiness if placed next to a Park, but suffers -1 Air Quality if placed next to a Solar Panel.</p>
                 </li>
               </ul>
             </AccordionContent>
