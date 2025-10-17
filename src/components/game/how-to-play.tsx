@@ -42,17 +42,17 @@ const HowToPlay = () => {
                 <li>
                   <p><strong>Solar Panel:</strong></p>
                   <p className="text-sm text-muted-foreground"><strong>Base:</strong> +5 Energy.</p>
-                  <p className="text-sm text-muted-foreground"><strong>Proximity:</strong> Reduces Air Quality by 1 for any adjacent Housing units.</p>
+                  <p className="text-sm text-muted-foreground"><strong>Proximity Penalty:</strong> Reduces Air Quality by 1 for any adjacent Housing unit.</p>
                 </li>
                 <li>
                   <p><strong>Park:</strong></p>
                   <p className="text-sm text-muted-foreground"><strong>Base:</strong> +1 Air Quality.</p>
-                   <p className="text-sm text-muted-foreground"><strong>Proximity:</strong> Increases Happiness by 2 for any adjacent Housing units.</p>
+                   <p className="text-sm text-muted-foreground"><strong>Proximity Bonus:</strong> Increases Happiness by 2 for any adjacent Housing unit.</p>
                 </li>
                  <li>
                   <p><strong>Housing:</strong></p>
-                  <p className="text-sm text-muted-foreground"><strong>Base:</strong> Increases population (but no direct score). Essential for happiness score from parks.</p>
-                  <p className="text-sm text-muted-foreground"><strong>Proximity:</strong> Gains +2 Happiness if placed next to a Park, but suffers -1 Air Quality if placed next to a Solar Panel.</p>
+                  <p className="text-sm text-muted-foreground"><strong>Base:</strong> Provides population for your city (no direct score benefit).</p>
+                  <p className="text-sm text-muted-foreground"><strong>Proximity Effects:</strong> Gains +2 Happiness if placed next to a Park. Loses 1 Air Quality if placed next to a Solar Panel.</p>
                 </li>
               </ul>
             </AccordionContent>
@@ -64,3 +64,5 @@ const HowToPlay = () => {
 };
 
 export default HowToPlay;
+
+    

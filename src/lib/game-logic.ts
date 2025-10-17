@@ -44,9 +44,9 @@ export function calculateScoresAndGrid(
             const currentIndex = currentZ * GRID_SIZE + currentX;
             const currentBuilding = newGrid[currentIndex];
 
-            if (currentBuilding !== 'housing') continue;
+            if (!currentBuilding) continue;
 
-            // Check adjacent cells for proximity effects for housing
+            // Check adjacent cells for proximity effects
             for (let dz = -1; dz <= 1; dz++) {
                 for (let dx = -1; dx <= 1; dx++) {
                     if (dx === 0 && dz === 0) continue; // Skip the building itself
@@ -60,11 +60,11 @@ export function calculateScoresAndGrid(
 
                         if (neighborBuilding) {
                             // Housing gets +2 happiness next to a park
-                            if (neighborBuilding === 'park') {
+                            if (currentBuilding === 'housing' && neighborBuilding === 'park') {
                                 newScores.happiness += 2;
                             }
                             // Housing gets -1 air quality next to a solar panel
-                            if (neighborBuilding === 'solar') {
+                            if (currentBuilding === 'housing' && neighborBuilding === 'solar') {
                                 newScores.airQuality -= 1;
                             }
                         }
@@ -81,3 +81,5 @@ export function calculateScoresAndGrid(
         turn: currentGameData.turn + 1,
     };
 }
+
+    
