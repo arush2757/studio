@@ -1,6 +1,3 @@
-'use server';
-
-import { revalidatePath } from 'next/cache';
 import { doc, getDoc, setDoc, runTransaction } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { GameData, BuildingType } from '@/types';
@@ -70,7 +67,6 @@ export async function placeBuildingAction({
       transaction.set(gameRef, updatedGameData);
     });
 
-    revalidatePath('/');
     return {};
   } catch (e: any) {
     console.error(e);
@@ -87,7 +83,6 @@ export async function resetGameAction(): Promise<{
     const newGame = getDefaultGameData();
     await setDoc(gameRef, newGame);
 
-    revalidatePath('/');
     return { data: newGame };
   } catch (e: any) {
     console.error(e);

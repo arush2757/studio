@@ -38,10 +38,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const initializeGame = async () => {
-      setIsLoading(true);
-      const initialGameData = await getOrCreateGame();
-      setGameData(initialGameData);
-      setIsLoading(false);
+      // This is now redundant due to the onSnapshot listener, but we can keep it 
+      // for the initial load to prevent a flicker.
+      if (!gameData) {
+        setIsLoading(true);
+        const initialGameData = await getOrCreateGame();
+        setGameData(initialGameData);
+        setIsLoading(false);
+      }
     };
 
     initializeGame();
@@ -50,6 +54,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onSnapshot(gameRef, (doc) => {
       if (doc.exists()) {
         setGameData(doc.data() as GameData);
+      } else {
+        // If the doc doesn't exist (e.g., after a reset from another client),
+        // we can re-initialize it.
+        getOrCreateGame().then(setGameData);
       }
       if (isLoading) {
         setIsLoading(false);
@@ -57,7 +65,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, [isLoading]);
+  }, []);
 
   const placeBuilding = useCallback(
     async (params: { x: number; z: number; building: BuildingType }) => {
