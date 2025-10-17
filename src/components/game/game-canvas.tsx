@@ -24,13 +24,15 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
   const hoverCubeRef = useRef<THREE.Mesh | null>(null);
   const groundPlaneRef = useRef<THREE.Mesh | null>(null); // This is an invisible plane for raycasting
 
-  const createBuildingMesh = (type: BuildingType) => {
+  // Memoized function to create building meshes
+  const createBuildingMesh = useCallback((type: BuildingType) => {
     let mesh: THREE.Mesh | THREE.Group;
     switch (type) {
       case 'solar':
         const solarPanel = new THREE.BoxGeometry(CELL_SIZE * 0.8, 0.5, CELL_SIZE * 0.8);
         const solarMaterial = new THREE.MeshStandardMaterial({ color: '#3F51B5' });
         mesh = new THREE.Mesh(solarPanel, solarMaterial);
+        mesh.position.y = 0.25;
         break;
       case 'park':
         const parkGroup = new THREE.Group();
@@ -60,18 +62,40 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
       default:
         return null;
     }
-    if (mesh instanceof THREE.Mesh) {
-      mesh.castShadow = true;
-      mesh.position.y = mesh.position.y > 0 ? mesh.position.y : 0.25;
-    } else {
-        mesh.traverse(child => {
-            if(child instanceof THREE.Mesh) {
-                child.castShadow = true;
-            }
-        })
-    }
+    
+    mesh.traverse(child => {
+        if(child instanceof THREE.Mesh) {
+            child.castShadow = true;
+        }
+    });
+
     return mesh;
-  };
+  }, []);
+
+  // Function to update all buildings in the scene
+  const updateBuildings = useCallback(() => {
+    if (!buildingsGroupRef.current || !gameData) return;
+
+    // Clear existing buildings
+    while (buildingsGroupRef.current.children.length > 0) {
+      buildingsGroupRef.current.remove(buildingsGroupRef.current.children[0]);
+    }
+
+    // Add new buildings from gameData
+    gameData.grid.forEach((cell, index) => {
+      if (cell) {
+        const x = index % GRID_SIZE;
+        const z = Math.floor(index / GRID_SIZE);
+        const buildingMesh = createBuildingMesh(cell);
+        if (buildingMesh) {
+          buildingMesh.position.x = x * CELL_SIZE - GRID_DIMENSION / 2 + CELL_SIZE / 2;
+          buildingMesh.position.z = z * CELL_SIZE - GRID_DIMENSION / 2 + CELL_SIZE / 2;
+          buildingsGroupRef.current?.add(buildingMesh);
+        }
+      }
+    });
+  }, [gameData, createBuildingMesh]);
+
 
   // Effect to initialize the Three.js scene
   useEffect(() => {
@@ -105,17 +129,25 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     directionalLight.shadow.camera.right = GRID_DIMENSION;
     scene.add(directionalLight);
 
-    // Invisible ground plane for raycasting
+    // Visible ground plane
+    const visibleGroundGeometry = new THREE.PlaneGeometry(GRID_DIMENSION, GRID_DIMENSION);
+    const visibleGroundMaterial = new THREE.MeshStandardMaterial({ color: '#D2B48C', side: THREE.DoubleSide });
+    const visibleGroundPlane = new THREE.Mesh(visibleGroundGeometry, visibleGroundMaterial);
+    visibleGroundPlane.rotation.x = -Math.PI / 2;
+    visibleGroundPlane.receiveShadow = true;
+    scene.add(visibleGroundPlane);
+
+    // Invisible ground plane for raycasting, slightly above the visible one
     const groundGeometry = new THREE.PlaneGeometry(GRID_DIMENSION, GRID_DIMENSION);
     const groundMaterial = new THREE.MeshStandardMaterial({ visible: false });
     const groundPlane = new THREE.Mesh(groundGeometry, groundMaterial);
     groundPlane.rotation.x = -Math.PI / 2;
-    groundPlane.receiveShadow = true;
+    groundPlane.position.y = 0.01;
     scene.add(groundPlane);
     groundPlaneRef.current = groundPlane;
 
-    // Single grid helper
     const gridHelper = new THREE.GridHelper(GRID_DIMENSION, GRID_SIZE);
+    gridHelper.position.y = 0.02; // Position it just above the ground
     scene.add(gridHelper);
 
     buildingsGroupRef.current = new THREE.Group();
@@ -138,7 +170,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     const mouse = new THREE.Vector2();
 
     const onMouseMove = (event: MouseEvent) => {
-        if (!mountRef.current || !groundPlaneRef.current || !cameraRef.current || !hoverCubeRef.current) return;
+        if (!mountRef.current || !groundPlaneRef.current || !cameraRef.current || !hoverCubeRef.current || !gameData) return;
         
         const rect = mountRef.current.getBoundingClientRect();
         mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -173,7 +205,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     };
 
     const onClick = (event: MouseEvent) => {
-        if (!mountRef.current || !selectedBuilding || isLoading || !groundPlaneRef.current || !cameraRef.current) return;
+        if (!mountRef.current || !selectedBuilding || isLoading || !groundPlaneRef.current || !cameraRef.current || !gameData) return;
         
         const rect = mountRef.current.getBoundingClientRect();
         mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -221,41 +253,27 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
         mountRef.current?.removeChild(rendererRef.current.domElement);
         rendererRef.current = null;
       }
+      if(sceneRef.current) {
+        sceneRef.current.clear();
+      }
     };
-  }, []);
+  }, [selectedBuilding, gameData, isLoading, onPlaceBuilding]);
 
   // Effect to update buildings when gameData changes
   useEffect(() => {
-    if (!buildingsGroupRef.current || !sceneRef.current) return;
-
-    // Clear existing buildings
-    while (buildingsGroupRef.current.children.length > 0) {
-      buildingsGroupRef.current.remove(buildingsGroupRef.current.children[0]);
-    }
-
-    // Add new buildings from gameData
-    gameData.grid.forEach((cell, index) => {
-      if (cell) {
-        const x = index % GRID_SIZE;
-        const z = Math.floor(index / GRID_SIZE);
-        const buildingMesh = createBuildingMesh(cell);
-        if (buildingMesh) {
-          buildingMesh.position.x = x * CELL_SIZE - GRID_DIMENSION / 2 + CELL_SIZE / 2;
-          buildingMesh.position.z = z * CELL_SIZE - GRID_DIMENSION / 2 + CELL_SIZE / 2;
-          buildingsGroupRef.current?.add(buildingMesh);
-        }
-      }
-    });
-  }, [gameData.grid]);
+    updateBuildings();
+  }, [gameData, updateBuildings]);
 
   // Effect to control hover cube visibility
   useEffect(() => {
     if (hoverCubeRef.current) {
         hoverCubeRef.current.visible = !!selectedBuilding && !isLoading && gameData.turn < 15;
     }
-  }, [selectedBuilding, isLoading, gameData.turn]);
+  }, [selectedBuilding, isLoading, gameData?.turn]);
 
   return <div ref={mountRef} className="w-full h-full rounded-lg" style={{ minHeight: '500px' }} />;
 };
 
 export default GameCanvas;
+
+    
