@@ -97,63 +97,70 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
   }, [gameData.grid]);
 
   useEffect(() => {
-    if (!mountRef.current || rendererRef.current) return;
-    
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#F5F5DC');
-    sceneRef.current = scene;
+    if (!mountRef.current) return;
+    let animationFrameId: number;
 
-    const camera = new THREE.PerspectiveCamera(50, mountRef.current.clientWidth / mountRef.current.clientHeight, 0.1, 1000);
-    camera.position.set(GRID_DIMENSION * 0.8, GRID_DIMENSION * 0.9, GRID_DIMENSION * 0.8);
-    camera.lookAt(0, 0, 0);
-    cameraRef.current = camera;
-    
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(mountRef.current.clientWidth, mountRef.current.clientHeight);
-    renderer.shadowMap.enabled = true;
-    mountRef.current.appendChild(renderer.domElement);
-    rendererRef.current = renderer;
+    const init = () => {
+      if (rendererRef.current) return; // Already initialized
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
-    scene.add(ambientLight);
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
-    directionalLight.position.set(-30, 50, 30);
-    directionalLight.castShadow = true;
-    directionalLight.shadow.camera.top = GRID_DIMENSION;
-    directionalLight.shadow.camera.bottom = -GRID_DIMENSION;
-    directionalLight.shadow.camera.left = -GRID_DIMENSION;
-    directionalLight.shadow.camera.right = GRID_DIMENSION;
-    scene.add(directionalLight);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#F5F5DC');
+      sceneRef.current = scene;
 
-    const groundGeometry = new THREE.PlaneGeometry(GRID_DIMENSION, GRID_DIMENSION);
-    const groundMaterial = new THREE.MeshStandardMaterial({
-        color: '#D2B48C',
-    });
-    const groundPlane = new THREE.Mesh(groundGeometry, groundMaterial);
-    groundPlane.rotation.x = -Math.PI / 2;
-    groundPlane.receiveShadow = true;
-    scene.add(groundPlane);
-    groundPlaneRef.current = groundPlane;
+      const camera = new THREE.PerspectiveCamera(50, mountRef.current!.clientWidth / mountRef.current!.clientHeight, 0.1, 1000);
+      camera.position.set(GRID_DIMENSION * 0.8, GRID_DIMENSION * 0.9, GRID_DIMENSION * 0.8);
+      camera.lookAt(0, 0, 0);
+      cameraRef.current = camera;
+      
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(mountRef.current!.clientWidth, mountRef.current!.clientHeight);
+      renderer.shadowMap.enabled = true;
+      mountRef.current!.appendChild(renderer.domElement);
+      rendererRef.current = renderer;
 
-    const gridHelper = new THREE.GridHelper(GRID_DIMENSION, GRID_SIZE, 0x888888, 0x888888);
-    gridHelper.position.y = 0.01;
-    scene.add(gridHelper);
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+      scene.add(ambientLight);
+      const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+      directionalLight.position.set(-30, 50, 30);
+      directionalLight.castShadow = true;
+      directionalLight.shadow.camera.top = GRID_DIMENSION;
+      directionalLight.shadow.camera.bottom = -GRID_DIMENSION;
+      directionalLight.shadow.camera.left = -GRID_DIMENSION;
+      directionalLight.shadow.camera.right = GRID_DIMENSION;
+      scene.add(directionalLight);
 
-    buildingsGroupRef.current = new THREE.Group();
-    scene.add(buildingsGroupRef.current);
+      const groundGeometry = new THREE.PlaneGeometry(GRID_DIMENSION, GRID_DIMENSION);
+      const groundMaterial = new THREE.MeshStandardMaterial({
+          color: '#D2B48C',
+      });
+      const groundPlane = new THREE.Mesh(groundGeometry, groundMaterial);
+      groundPlane.rotation.x = -Math.PI / 2;
+      groundPlane.receiveShadow = true;
+      scene.add(groundPlane);
+      groundPlaneRef.current = groundPlane;
 
-    const hoverGeometry = new THREE.BoxGeometry(CELL_SIZE, 0.5, CELL_SIZE);
-    const hoverMaterial = new THREE.MeshBasicMaterial({ color: 0x3F51B5, transparent: true, opacity: 0.5 });
-    hoverCubeRef.current = new THREE.Mesh(hoverGeometry, hoverMaterial);
-    hoverCubeRef.current.position.y = 0.25;
-    hoverCubeRef.current.visible = false;
-    scene.add(hoverCubeRef.current);
+      const gridHelper = new THREE.GridHelper(GRID_DIMENSION, GRID_SIZE, 0x888888, 0x888888);
+      gridHelper.position.y = 0.01;
+      scene.add(gridHelper);
 
-    const animate = () => {
-      requestAnimationFrame(animate);
-      renderer.render(scene, camera);
+      buildingsGroupRef.current = new THREE.Group();
+      scene.add(buildingsGroupRef.current);
+
+      const hoverGeometry = new THREE.BoxGeometry(CELL_SIZE, 0.5, CELL_SIZE);
+      const hoverMaterial = new THREE.MeshBasicMaterial({ color: 0x3F51B5, transparent: true, opacity: 0.5 });
+      hoverCubeRef.current = new THREE.Mesh(hoverGeometry, hoverMaterial);
+      hoverCubeRef.current.position.y = 0.25;
+      hoverCubeRef.current.visible = false;
+      scene.add(hoverCubeRef.current);
+
+      const animate = () => {
+        animationFrameId = requestAnimationFrame(animate);
+        renderer.render(scene, camera);
+      };
+      animate();
     };
-    animate();
+
+    init();
 
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
@@ -217,8 +224,8 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     };
     
     const currentMount = mountRef.current;
-    currentMount.addEventListener('mousemove', onMouseMove);
-    currentMount.addEventListener('click', onClick);
+    currentMount?.addEventListener('mousemove', onMouseMove);
+    currentMount?.addEventListener('click', onClick);
 
     const handleResize = () => {
         if (!mountRef.current || !rendererRef.current || !cameraRef.current) return;
@@ -233,23 +240,20 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
 
     return () => {
       window.removeEventListener('resize', handleResize);
-      if (currentMount) {
-        currentMount.removeEventListener('mousemove', onMouseMove);
-        currentMount.removeEventListener('click', onClick);
-      }
-      if (rendererRef.current && rendererRef.current.domElement.parentElement === currentMount) {
-        currentMount.removeChild(rendererRef.current.domElement);
-      }
-      if(rendererRef.current){
+      currentMount?.removeEventListener('mousemove', onMouseMove);
+      currentMount?.removeEventListener('click', onClick);
+      cancelAnimationFrame(animationFrameId);
+      if (rendererRef.current) {
         rendererRef.current.dispose();
+        mountRef.current?.removeChild(rendererRef.current.domElement);
         rendererRef.current = null;
       }
     };
-  }, [gameData, selectedBuilding, isLoading, onPlaceBuilding]);
+  }, []);
 
   useEffect(() => {
     updateBuildings();
-  }, [gameData.grid, updateBuildings]);
+  }, [gameData, updateBuildings]);
 
   useEffect(() => {
     if (hoverCubeRef.current) {
