@@ -31,13 +31,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Initialize game data locally
-    setGameData(getDefaultGameData());
+    const initialGameData = getDefaultGameData();
+    setGameData(initialGameData);
     setIsLoading(false);
   }, []);
 
   const placeBuilding = useCallback(
     async (params: { x: number; z: number; building: BuildingType }) => {
       if (!gameData) return 'Game not initialized';
+      setIsLoading(true);
       const { data: newGameData, error } = await placeBuildingAction(
         gameData,
         params
@@ -45,16 +47,19 @@ export function GameProvider({ children }: { children: ReactNode }) {
       if (newGameData) {
         setGameData(newGameData);
       }
+      setIsLoading(false);
       return error;
     },
     [gameData]
   );
 
   const resetGame = useCallback(async () => {
+    setIsLoading(true);
     const { data: newGameData, error } = await resetGameAction();
     if (newGameData) {
       setGameData(newGameData);
     }
+    setIsLoading(false);
     return error;
   }, []);
 

@@ -100,5 +100,3 @@ export function calculateScoresAndGrid(
     turn: currentGameData.turn + 1,
   };
 }
-
-    
