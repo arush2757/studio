@@ -6,19 +6,22 @@ export const WIN_CONDITIONS = {
   airQuality: 5,
 };
 
+const GRID_SIZE = 8;
+
 export function calculateScoresAndGrid(
     currentGameData: GameData,
     placement: { x: number, z: number, type: BuildingType }
 ): GameData {
     const { x, z, type } = placement;
+    const index = z * GRID_SIZE + x;
 
     // Deep copy to avoid mutation issues
-    const newGrid = currentGameData.grid.map(row => [...row]);
+    const newGrid = [...currentGameData.grid];
     const newScores = { ...currentGameData.scores };
     let newHousingCount = currentGameData.housingCount;
 
     // Place the new building
-    newGrid[x][z] = type;
+    newGrid[index] = type;
 
     // 1. Apply immediate effects of the placed building
     switch (type) {
@@ -41,8 +44,9 @@ export function calculateScoresAndGrid(
             const nx = x + dx;
             const nz = z + dz;
 
-            if (nx >= 0 && nx < 8 && nz >= 0 && nz < 8) {
-                const adjacentBuilding = newGrid[nx][nz];
+            if (nx >= 0 && nx < GRID_SIZE && nz >= 0 && nz < GRID_SIZE) {
+                const adjacentIndex = nz * GRID_SIZE + nx;
+                const adjacentBuilding = newGrid[adjacentIndex];
                 if (adjacentBuilding) {
                     // Logic when placing a PARK
                     if (type === 'park' && adjacentBuilding === 'housing') {

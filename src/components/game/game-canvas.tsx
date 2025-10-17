@@ -71,14 +71,15 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     }
 
     // Add new buildings from gameData
-    for (let i = 0; i < GRID_SIZE; i++) {
-      for (let j = 0; j < GRID_SIZE; j++) {
-        const cell = gameData.grid[i][j];
+    for (let z = 0; z < GRID_SIZE; z++) {
+      for (let x = 0; x < GRID_SIZE; x++) {
+        const index = z * GRID_SIZE + x;
+        const cell = gameData.grid[index];
         if (cell) {
           const building = createBuildingMesh(cell);
           if (building) {
-            building.position.x = i * CELL_SIZE - GRID_DIMENSION / 2 + CELL_SIZE / 2;
-            building.position.z = j * CELL_SIZE - GRID_DIMENSION / 2 + CELL_SIZE / 2;
+            building.position.x = x * CELL_SIZE - GRID_DIMENSION / 2 + CELL_SIZE / 2;
+            building.position.z = z * CELL_SIZE - GRID_DIMENSION / 2 + CELL_SIZE / 2;
             buildingsGroupRef.current.add(building);
           }
         }
@@ -153,8 +154,10 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
             const intersection = intersects[0];
             const x = Math.floor((intersection.point.x + GRID_DIMENSION / 2) / CELL_SIZE);
             const z = Math.floor((intersection.point.z + GRID_DIMENSION / 2) / CELL_SIZE);
+            
+            const index = z * GRID_SIZE + x;
 
-            if (x >= 0 && x < GRID_SIZE && z >= 0 && z < GRID_SIZE && gameData.grid[x][z] === null) {
+            if (x >= 0 && x < GRID_SIZE && z >= 0 && z < GRID_SIZE && gameData.grid[index] === null) {
                 hoverCubeRef.current.position.set(
                     x * CELL_SIZE - GRID_DIMENSION / 2 + CELL_SIZE / 2,
                     0.25,
@@ -179,8 +182,10 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
             const intersection = intersects[0];
             const x = Math.floor((intersection.point.x + GRID_DIMENSION / 2) / CELL_SIZE);
             const z = Math.floor((intersection.point.z + GRID_DIMENSION / 2) / CELL_SIZE);
+            
+            const index = z * GRID_SIZE + x;
 
-            if (x >= 0 && x < GRID_SIZE && z >= 0 && z < GRID_SIZE && gameData.grid[x][z] === null) {
+            if (x >= 0 && x < GRID_SIZE && z >= 0 && z < GRID_SIZE && gameData.grid[index] === null) {
                 onPlaceBuilding(x, z);
             }
         }

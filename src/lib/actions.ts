@@ -6,11 +6,10 @@ import type { GameData, BuildingType } from '@/types';
 import { calculateScoresAndGrid } from './game-logic';
 
 const GAME_DOC_ID = 'global_game';
+const GRID_SIZE = 8;
 
 const getDefaultGameData = (): GameData => ({
-  grid: Array(8)
-    .fill(null)
-    .map(() => Array(8).fill(null)),
+  grid: Array(GRID_SIZE * GRID_SIZE).fill(null),
   scores: {
     energy: 0,
     happiness: 0,
@@ -43,7 +42,9 @@ export async function placeBuildingAction({
       if (currentGameData.turn >= 15) {
         throw new Error('Game is over. No more turns allowed.');
       }
-      if (currentGameData.grid[x][z] !== null) {
+      
+      const index = z * GRID_SIZE + x;
+      if (currentGameData.grid[index] !== null) {
         throw new Error('This plot is already occupied.');
       }
 
