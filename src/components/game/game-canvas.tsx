@@ -126,10 +126,8 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     scene.add(directionalLight);
 
     const groundGeometry = new THREE.PlaneGeometry(GRID_DIMENSION, GRID_DIMENSION);
-    const gridTexture = new THREE.GridHelper(GRID_DIMENSION, GRID_SIZE).material as THREE.LineBasicMaterial;
     const groundMaterial = new THREE.MeshStandardMaterial({
         color: '#D2B48C',
-        map: new THREE.CanvasTexture(new THREE.GridHelper(GRID_DIMENSION, GRID_SIZE).children[0].geometry.attributes.position.array.length > 0 ? new THREE.GridHelper(GRID_DIMENSION, GRID_SIZE).children[0].geometry.attributes.position.array as any : new Float32Array(0))
     });
     const groundPlane = new THREE.Mesh(groundGeometry, groundMaterial);
     groundPlane.rotation.x = -Math.PI / 2;
@@ -261,5 +259,3 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
 };
 
 export default GameCanvas;
-
-    
