@@ -1,63 +1,39 @@
 'use client';
 
-import { doc, getDoc, setDoc, runTransaction } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import type { GameData, BuildingType } from '@/types';
-import { calculateScoresAndGrid } from './game-logic';
+import { calculateScoresAndGrid, getDefaultGameData } from './game-logic';
 
-const GAME_DOC_ID = 'global_game';
 const GRID_SIZE = 8;
 
-const getDefaultGameData = (): GameData => ({
-  grid: Array(GRID_SIZE * GRID_SIZE).fill(null),
-  scores: {
-    energy: 0,
-    happiness: 0,
-    airQuality: 0,
-  },
-  housingCount: 0,
-  turn: 0,
-});
-
-export async function placeBuildingAction({
-  x,
-  z,
-  building,
-}: {
-  x: number;
-  z: number;
-  building: BuildingType;
-}): Promise<{ data?: GameData; error?: string }> {
-  const gameRef = doc(db, 'games', GAME_DOC_ID);
-
+export async function placeBuildingAction(
+  currentGameData: GameData,
+  {
+    x,
+    z,
+    building,
+  }: {
+    x: number;
+    z: number;
+    building: BuildingType;
+  }
+): Promise<{ data?: GameData; error?: string }> {
   try {
-    await runTransaction(db, async (transaction) => {
-      const gameSnap = await transaction.get(gameRef);
-      if (!gameSnap.exists()) {
-        throw new Error('Game not found.');
-      }
+    if (currentGameData.turn >= 15) {
+      return { error: 'Game is over. No more turns allowed.' };
+    }
 
-      const currentGameData = gameSnap.data() as GameData;
+    const index = z * GRID_SIZE + x;
+    if (currentGameData.grid[index] !== null) {
+      return { error: 'This plot is already occupied.' };
+    }
 
-      if (currentGameData.turn >= 15) {
-        throw new Error('Game is over. No more turns allowed.');
-      }
-      
-      const index = z * GRID_SIZE + x;
-      if (currentGameData.grid[index] !== null) {
-        throw new Error('This plot is already occupied.');
-      }
-
-      const updatedGameData = calculateScoresAndGrid(currentGameData, {
-        x,
-        z,
-        type: building,
-      });
-
-      transaction.set(gameRef, updatedGameData);
+    const updatedGameData = calculateScoresAndGrid(currentGameData, {
+      x,
+      z,
+      type: building,
     });
 
-    return {};
+    return { data: updatedGameData };
   } catch (e: any) {
     console.error(e);
     return { error: e.message || 'An unexpected error occurred.' };
@@ -69,10 +45,7 @@ export async function resetGameAction(): Promise<{
   error?: string;
 }> {
   try {
-    const gameRef = doc(db, 'games', GAME_DOC_ID);
     const newGame = getDefaultGameData();
-    await setDoc(gameRef, newGame);
-
     return { data: newGame };
   } catch (e: any) {
     console.error(e);
@@ -80,9 +53,8 @@ export async function resetGameAction(): Promise<{
   }
 }
 
-export const createGame = async () => {
-    const gameRef = doc(db, 'games', GAME_DOC_ID);
-    const defaultGame = getDefaultGameData();
-    await setDoc(gameRef, defaultGame);
-    return defaultGame;
-}
+// This function is no longer needed for remote creation but is kept
+// to support local state management in the hook.
+export const createGame = () => {
+  return getDefaultGameData();
+};

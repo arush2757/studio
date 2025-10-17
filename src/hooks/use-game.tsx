@@ -8,16 +8,9 @@ import {
   useCallback,
   ReactNode,
 } from 'react';
-import {
-  placeBuildingAction,
-  resetGameAction,
-  createGame,
-} from '@/lib/actions';
+import { placeBuildingAction, resetGameAction } from '@/lib/actions';
 import type { GameData, BuildingType } from '@/types';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
-
-const GAME_DOC_ID = 'global_game';
+import { getDefaultGameData } from '@/lib/game-logic';
 
 interface GameContextType {
   gameData: GameData | null;
@@ -37,39 +30,31 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const gameRef = doc(db, 'games', GAME_DOC_ID);
-    
-    const unsubscribe = onSnapshot(gameRef, (doc) => {
-      if (doc.exists()) {
-        setGameData(doc.data() as GameData);
-      } else {
-        // If the doc doesn't exist, create it.
-        createGame().then(setGameData);
-      }
-      if (isLoading) {
-        setIsLoading(false);
-      }
-    }, (error) => {
-      console.error("Error with Firestore snapshot listener:", error);
-      // If we get a permission error or something else, we can try to re-create the game
-      // This can happen if the database is cleared.
-      createGame().then(setGameData);
-      setIsLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [isLoading]);
+    // Initialize game data locally
+    setGameData(getDefaultGameData());
+    setIsLoading(false);
+  }, []);
 
   const placeBuilding = useCallback(
     async (params: { x: number; z: number; building: BuildingType }) => {
-      const { error } = await placeBuildingAction(params);
+      if (!gameData) return 'Game not initialized';
+      const { data: newGameData, error } = await placeBuildingAction(
+        gameData,
+        params
+      );
+      if (newGameData) {
+        setGameData(newGameData);
+      }
       return error;
     },
-    []
+    [gameData]
   );
 
   const resetGame = useCallback(async () => {
-    const { error } = await resetGameAction();
+    const { data: newGameData, error } = await resetGameAction();
+    if (newGameData) {
+      setGameData(newGameData);
+    }
     return error;
   }, []);
 
