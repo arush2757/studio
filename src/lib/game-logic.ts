@@ -15,11 +15,9 @@ export function calculateScoresAndGrid(
     const { x, z, type } = placement;
     const index = z * GRID_SIZE + x;
 
-    // Create a new grid with the new building
     const newGrid = [...currentGameData.grid];
     newGrid[index] = type;
 
-    // Reset scores and counts to be recalculated from scratch
     let newScores = {
         energy: 0,
         happiness: 0,
@@ -44,15 +42,13 @@ export function calculateScoresAndGrid(
             const cIndex = cz * GRID_SIZE + cx;
             const currentBuilding = newGrid[cIndex];
 
-            if (!currentBuilding) continue;
+            if (currentBuilding !== 'housing') continue;
 
             // Check adjacent cells for proximity effects
             for (let dz = -1; dz <= 1; dz++) {
                 for (let dx = -1; dx <= 1; dx++) {
-                    if (dx === 0 && dz === 0) continue; // Skip the building itself
-                    
-                    // only check cardinal directions
-                    if (Math.abs(dx) + Math.abs(dz) > 1) continue;
+                    if (dx === 0 && dz === 0) continue;
+                    if (Math.abs(dx) + Math.abs(dz) > 1) continue; // No diagonals
 
                     const nx = cx + dx;
                     const nz = cz + dz;
@@ -61,15 +57,10 @@ export function calculateScoresAndGrid(
                         const nIndex = nz * GRID_SIZE + nx;
                         const neighborBuilding = newGrid[nIndex];
 
-                        if (neighborBuilding) {
-                            // Housing gets +2 happiness next to a park
-                            if (currentBuilding === 'housing' && neighborBuilding === 'park') {
-                                newScores.happiness += 2;
-                            }
-                            // Housing gets -1 air quality next to a solar panel
-                            if (currentBuilding === 'housing' && neighborBuilding === 'solar') {
-                                newScores.airQuality -= 1;
-                            }
+                        if (neighborBuilding === 'park') {
+                            newScores.happiness += 2;
+                        } else if (neighborBuilding === 'solar') {
+                            newScores.airQuality -= 1;
                         }
                     }
                 }
@@ -84,5 +75,3 @@ export function calculateScoresAndGrid(
         turn: currentGameData.turn + 1,
     };
 }
-
-    

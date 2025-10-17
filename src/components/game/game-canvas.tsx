@@ -97,7 +97,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
   }, [gameData.grid]);
 
   useEffect(() => {
-    if (!mountRef.current) return;
+    if (!mountRef.current || rendererRef.current) return;
     
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#F5F5DC');
@@ -135,7 +135,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     scene.add(groundPlane);
     groundPlaneRef.current = groundPlane;
 
-    const gridHelper = new THREE.GridHelper(GRID_DIMENSION, GRID_SIZE, 0xcccccc, 0xcccccc);
+    const gridHelper = new THREE.GridHelper(GRID_DIMENSION, GRID_SIZE, 0x888888, 0x888888);
     gridHelper.position.y = 0.01;
     scene.add(gridHelper);
 
@@ -159,7 +159,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     const mouse = new THREE.Vector2();
 
     const onMouseMove = (event: MouseEvent) => {
-        if (!mountRef.current || !groundPlaneRef.current || !cameraRef.current) return;
+        if (!mountRef.current || !groundPlaneRef.current || !cameraRef.current || !hoverCubeRef.current) return;
         const rect = mountRef.current.getBoundingClientRect();
         mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
         mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -167,7 +167,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
         raycaster.setFromCamera(mouse, cameraRef.current);
         const intersects = raycaster.intersectObject(groundPlaneRef.current);
 
-        if (intersects.length > 0 && hoverCubeRef.current && selectedBuilding) {
+        if (intersects.length > 0 && selectedBuilding) {
             const intersection = intersects[0];
             const x = Math.floor((intersection.point.x + GRID_DIMENSION / 2) / CELL_SIZE);
             const z = Math.floor((intersection.point.z + GRID_DIMENSION / 2) / CELL_SIZE);
@@ -187,7 +187,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
             } else {
                 hoverCubeRef.current.visible = false;
             }
-        } else if (hoverCubeRef.current) {
+        } else {
             hoverCubeRef.current.visible = false;
         }
     };
@@ -215,9 +215,10 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
             }
         }
     };
-
-    mountRef.current.addEventListener('mousemove', onMouseMove);
-    mountRef.current.addEventListener('click', onClick);
+    
+    const currentMount = mountRef.current;
+    currentMount.addEventListener('mousemove', onMouseMove);
+    currentMount.addEventListener('click', onClick);
 
     const handleResize = () => {
         if (!mountRef.current || !rendererRef.current || !cameraRef.current) return;
@@ -232,18 +233,19 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
 
     return () => {
       window.removeEventListener('resize', handleResize);
-      if (mountRef.current) {
-        mountRef.current.removeEventListener('mousemove', onMouseMove);
-        mountRef.current.removeEventListener('click', onClick);
-        if(rendererRef.current && rendererRef.current.domElement.parentElement === mountRef.current){
-             mountRef.current.removeChild(rendererRef.current.domElement);
-        }
+      if (currentMount) {
+        currentMount.removeEventListener('mousemove', onMouseMove);
+        currentMount.removeEventListener('click', onClick);
+      }
+      if (rendererRef.current && rendererRef.current.domElement.parentElement === currentMount) {
+        currentMount.removeChild(rendererRef.current.domElement);
       }
       if(rendererRef.current){
         rendererRef.current.dispose();
+        rendererRef.current = null;
       }
     };
-  }, []);
+  }, [gameData, selectedBuilding, isLoading, onPlaceBuilding]);
 
   useEffect(() => {
     updateBuildings();
@@ -259,5 +261,3 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
 };
 
 export default GameCanvas;
-
-    
