@@ -10,6 +10,7 @@ import GameCanvas from './game-canvas';
 import Controls from './controls';
 import Scoreboard from './scoreboard';
 import GameOverModal from './game-over-modal';
+import HowToPlay from './how-to-play';
 import { Button } from '@/components/ui/button';
 
 export default function GameLayout() {
@@ -97,6 +98,7 @@ export default function GameLayout() {
           isGameOver={isGameOver}
           isLoading={isLoading}
         />
+        <HowToPlay />
         {isGameOver && (
           <Button onClick={handleResetGame} disabled={isLoading}>
             Play Again
