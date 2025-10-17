@@ -25,7 +25,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
   const groundPlaneRef = useRef<THREE.Mesh | null>(null);
 
   const createBuildingMesh = (type: BuildingType) => {
-    let mesh: THREE.Mesh;
+    let mesh: THREE.Mesh | THREE.Group;
     switch (type) {
       case 'solar':
         const solarPanel = new THREE.BoxGeometry(CELL_SIZE * 0.8, 0.5, CELL_SIZE * 0.8);
@@ -49,7 +49,8 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
         );
         leaves.position.y = 5;
         parkGroup.add(ground, trunk, leaves);
-        return parkGroup;
+        mesh = parkGroup;
+        break;
       case 'housing':
         const housingBlock = new THREE.BoxGeometry(CELL_SIZE * 0.7, 20, CELL_SIZE * 0.7);
         const housingMaterial = new THREE.MeshStandardMaterial({ color: '#A0A0A0' });
@@ -59,7 +60,9 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
       default:
         return null;
     }
-    mesh.position.y = 0.25;
+    if (mesh instanceof THREE.Mesh) {
+      mesh.position.y = 0.25;
+    }
     return mesh;
   };
 
@@ -137,6 +140,7 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     const hoverGeometry = new THREE.BoxGeometry(CELL_SIZE, 0.5, CELL_SIZE);
     const hoverMaterial = new THREE.MeshBasicMaterial({ color: 0x3F51B5, transparent: true, opacity: 0.5 });
     hoverCubeRef.current = new THREE.Mesh(hoverGeometry, hoverMaterial);
+    hoverCubeRef.current.position.y = 0.25
     hoverCubeRef.current.visible = false;
     scene.add(hoverCubeRef.current);
 
@@ -152,12 +156,12 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     const mouse = new THREE.Vector2();
 
     const onMouseMove = (event: MouseEvent) => {
-        if (!mountRef.current || !groundPlaneRef.current) return;
+        if (!mountRef.current || !groundPlaneRef.current || !cameraRef.current) return;
         const rect = mountRef.current.getBoundingClientRect();
         mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
         mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
         
-        raycaster.setFromCamera(mouse, camera);
+        raycaster.setFromCamera(mouse, cameraRef.current);
         const intersects = raycaster.intersectObject(groundPlaneRef.current);
 
         if (intersects.length > 0 && hoverCubeRef.current) {
@@ -183,9 +187,13 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     };
 
     const onClick = (event: MouseEvent) => {
-        if (!mountRef.current || !selectedBuilding || isLoading || gameData.turn >= 15 || !groundPlaneRef.current) return;
+        if (!mountRef.current || !selectedBuilding || isLoading || gameData.turn >= 15 || !groundPlaneRef.current || !cameraRef.current) return;
         
-        raycaster.setFromCamera(mouse, camera);
+        const rect = mountRef.current.getBoundingClientRect();
+        mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, cameraRef.current);
         const intersects = raycaster.intersectObject(groundPlaneRef.current);
 
         if (intersects.length > 0) {
@@ -206,9 +214,12 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
 
     // Resize handler
     const handleResize = () => {
-        if (!mountRef.current) return;
-        camera.aspect = mountRef.current.clientWidth / mountRef.current.clientHeight;
-        camera.updateProjectionMatrix();
+        if (!mountRef.current || !rendererRef.current || !cameraRef.current) return;
+        const cam = cameraRef.current;
+        const renderer = rendererRef.current;
+
+        cam.aspect = mountRef.current.clientWidth / mountRef.current.clientHeight;
+        cam.updateProjectionMatrix();
         renderer.setSize(mountRef.current.clientWidth, mountRef.current.clientHeight);
     };
     window.addEventListener('resize', handleResize);
@@ -216,13 +227,16 @@ const GameCanvas = ({ gameData, selectedBuilding, onPlaceBuilding, isLoading }: 
     return () => {
       window.removeEventListener('resize', handleResize);
       if (mountRef.current) {
+        // These checks are important for React StrictMode
         mountRef.current.removeEventListener('mousemove', onMouseMove);
         mountRef.current.removeEventListener('click', onClick);
-        if (renderer.domElement.parentElement === mountRef.current) {
-          mountRef.current.removeChild(renderer.domElement);
+        if(rendererRef.current && rendererRef.current.domElement.parentElement === mountRef.current){
+             mountRef.current.removeChild(rendererRef.current.domElement);
         }
       }
-      renderer.dispose();
+      if(rendererRef.current){
+        rendererRef.current.dispose();
+      }
     };
   }, []);
 
