@@ -15,50 +15,58 @@ export function calculateScoresAndGrid(
     const { x, z, type } = placement;
     const index = z * GRID_SIZE + x;
 
-    // Deep copy to avoid mutation issues
+    // Create a new grid with the new building
     const newGrid = [...currentGameData.grid];
-    const newScores = { ...currentGameData.scores };
-    let newHousingCount = currentGameData.housingCount;
-
-    // Place the new building
     newGrid[index] = type;
 
-    // 1. Apply immediate effects of the placed building
-    switch (type) {
-        case 'solar':
+    // Reset scores and counts to be recalculated from scratch
+    const newScores = {
+        energy: 0,
+        happiness: 0,
+        airQuality: 0,
+    };
+    let newHousingCount = 0;
+
+    // 1. First pass: Apply base scores for each building
+    for (const building of newGrid) {
+        if (building === 'solar') {
             newScores.energy += 5;
-            break;
-        case 'park':
+        } else if (building === 'park') {
             newScores.airQuality += 1;
-            break;
-        case 'housing':
+        } else if (building === 'housing') {
             newHousingCount += 1;
-            break;
+        }
     }
 
-    // 2. Apply proximity effects by checking adjacent cells
-    for (let dx = -1; dx <= 1; dx++) {
-        for (let dz = -1; dz <= 1; dz++) {
-            if (dx === 0 && dz === 0) continue;
+    // 2. Second pass: Apply proximity-based scores
+    for (let currentZ = 0; currentZ < GRID_SIZE; currentZ++) {
+        for (let currentX = 0; currentX < GRID_SIZE; currentX++) {
+            const currentIndex = currentZ * GRID_SIZE + currentX;
+            const currentBuilding = newGrid[currentIndex];
 
-            const nx = x + dx;
-            const nz = z + dz;
+            if (!currentBuilding) continue;
 
-            if (nx >= 0 && nx < GRID_SIZE && nz >= 0 && nz < GRID_SIZE) {
-                const adjacentIndex = nz * GRID_SIZE + nx;
-                const adjacentBuilding = newGrid[adjacentIndex];
-                if (adjacentBuilding) {
-                    // Logic when placing a PARK
-                    if (type === 'park' && adjacentBuilding === 'housing') {
-                        newScores.happiness += 2;
-                    }
-                    // Logic when placing HOUSING
-                    if (type === 'housing') {
-                        if (adjacentBuilding === 'park') {
-                            newScores.happiness += 2;
-                        }
-                        if (adjacentBuilding === 'solar') {
-                            newScores.airQuality -= 1;
+            // Check adjacent cells for proximity effects
+            for (let dz = -1; dz <= 1; dz++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    if (dx === 0 && dz === 0) continue; // Skip the building itself
+
+                    const neighborX = currentX + dx;
+                    const neighborZ = currentZ + dz;
+
+                    if (neighborX >= 0 && neighborX < GRID_SIZE && neighborZ >= 0 && neighborZ < GRID_SIZE) {
+                        const neighborIndex = neighborZ * GRID_SIZE + neighborX;
+                        const neighborBuilding = newGrid[neighborIndex];
+
+                        if (neighborBuilding) {
+                            // Housing gets +2 happiness next to a park
+                            if (currentBuilding === 'housing' && neighborBuilding === 'park') {
+                                newScores.happiness += 2;
+                            }
+                            // Housing gets -1 air quality next to a solar panel
+                            if (currentBuilding === 'housing' && neighborBuilding === 'solar') {
+                                newScores.airQuality -= 1;
+                            }
                         }
                     }
                 }
