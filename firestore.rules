@@ -1,10 +1,9 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow public read and write access to the games collection for prototyping.
-    // This is insecure for a production environment.
-    match /games/{gameId} {
+    // Allow read and write access to all documents
+    // for development purposes.
+    match /{document=**} {
       allow read, write: if true;
     }
   }
