@@ -1,8 +1,9 @@
 
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Allow public read and write access to the games collection for this tutorial.
+    // This is not recommended for production applications.
     match /games/{gameId} {
       allow read, write: if true;
     }
